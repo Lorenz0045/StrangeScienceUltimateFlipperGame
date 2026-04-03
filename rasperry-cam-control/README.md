@@ -1,0 +1,1 @@
+This will be the folder for the rasperry pi which controls the cam and talks to the REST API for our database.
