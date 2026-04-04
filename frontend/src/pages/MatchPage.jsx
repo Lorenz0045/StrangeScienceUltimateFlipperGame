@@ -1,10 +1,9 @@
-// src/pages/MatchPage.jsx
-
 import { useState, useEffect } from 'react';
 import { api } from '../services/api';
 import Modal from '../components/Modal';
 import CharacterCreator from '../components/CharacterCreator';
-import styles from '../App.module.css';
+import appStyles from '../App.module.css'; 
+import styles from './MatchPage.module.css'; 
 
 export default function MatchPage() {
   const [match, setMatch] = useState(null);
@@ -65,7 +64,6 @@ export default function MatchPage() {
   return (
     <div className={styles.mainGrid}>
       
-      {/* Modal für schnelles Anlegen eines Charakters */}
       <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)}>
         <CharacterCreator onSuccess={() => {
           setIsModalOpen(false);
@@ -74,10 +72,10 @@ export default function MatchPage() {
       </Modal>
 
       {(!match || match.status === 'SETUP') && (
-        <div className={styles.panel} style={{ gridColumn: '1 / -1' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-            <h2 className={styles.panelTitle} style={{ margin: 0 }}>Setup Match</h2>
-            <button className={styles.button} style={{ width: 'auto' }} onClick={() => setIsModalOpen(true)}>
+        <div className={`${appStyles.panel} ${styles.fullWidthPanel}`}>
+          <div className={styles.setupHeader}>
+            <h2 className={`${appStyles.panelTitle} ${styles.setupTitle}`}>Setup Match</h2>
+            <button className={appStyles.button} style={{ width: 'auto' }} onClick={() => setIsModalOpen(true)}>
               + Neuer Charakter
             </button>
           </div>
@@ -100,15 +98,15 @@ export default function MatchPage() {
             })}
           </div>
 
-          <button className={styles.button} onClick={handleStartSetup} disabled={selectedPlayerIds.length === 0}>
+          <button className={appStyles.button} onClick={handleStartSetup} disabled={selectedPlayerIds.length === 0}>
             Setup bestätigen
           </button>
         </div>
       )}
 
       {match?.status === 'WAITING_FOR_HARDWARE' && (
-        <div className={styles.panel}>
-          <h2 className={styles.panelTitle}>Warte auf Hardware...</h2>
+        <div className={appStyles.panel}>
+          <h2 className={appStyles.panelTitle}>Warte auf Hardware...</h2>
           <div className={styles.activeMatch}>
             Drücke START am Flipper! <br />
             Erwartete Spieler: {match.expectedPlayers}
@@ -117,19 +115,19 @@ export default function MatchPage() {
       )}
 
       {match?.status === 'CONFLICT' && (
-        <div className={styles.panel} style={{ borderColor: 'var(--color-neon-red)' }}>
-          <h2 className={styles.panelTitle}>⚠️ Spieler-Konflikt</h2>
+        <div className={appStyles.panel} style={{ borderColor: 'var(--color-neon-red)' }}>
+          <h2 className={appStyles.panelTitle}>⚠️ Spieler-Konflikt</h2>
           <p>Hardware erkannte: <strong>{match.detectedHardwarePlayers}</strong></p>
           <p>UI gewählt: <strong>{match.expectedPlayers}</strong></p>
-          <button className={styles.button} onClick={handleResolveConflict}>
+          <button className={appStyles.button} onClick={handleResolveConflict}>
             Überschreiben & Force Start
           </button>
         </div>
       )}
 
       {match?.status === 'RUNNING' && (
-        <div className={styles.panel}>
-          <h2 className={styles.panelTitle}>Live Match</h2>
+        <div className={appStyles.panel}>
+          <h2 className={appStyles.panelTitle}>Live Match</h2>
           <div className={styles.activeMatch}>
             Go Go Go!
           </div>

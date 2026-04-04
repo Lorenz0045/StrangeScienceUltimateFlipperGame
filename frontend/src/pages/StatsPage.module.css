@@ -1,0 +1,16 @@
+.statRow {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px solid #333;
+  padding: 0.8rem 0;
+  font-size: 1.2rem;
+}
+
+.statRow:last-child {
+  border-bottom: none;
+}
+
+.highlight {
+  color: var(--color-neon-yellow);
+  font-weight: bold;
+}

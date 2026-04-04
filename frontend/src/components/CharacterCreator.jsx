@@ -3,12 +3,12 @@ import { api } from '../services/api';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls, ContactShadows } from '@react-three/drei';
 import RetroCharacter from './RetroCharacter';
-import styles from '../App.module.css';
+import appStyles from '../App.module.css';
+import styles from './CharacterCreator.module.css';
 
 const generateRandomColor = () => '#' + Math.floor(Math.random()*16777215).toString(16).padStart(6, '0');
 
 export default function CharacterCreator({ onSuccess, initialPlayer = null }) {
-  // Parse initiale Daten oder setze Defaults
   const initialConfig = initialPlayer && initialPlayer.avatarConfig 
     ? JSON.parse(initialPlayer.avatarConfig) 
     : { headShape: 'box', hasAntenna: true, hasGlasses: false, floatSpeed: 1.5 };
@@ -18,8 +18,6 @@ export default function CharacterCreator({ onSuccess, initialPlayer = null }) {
   const [charConfig, setCharConfig] = useState(initialConfig);
 
   const isEditMode = !!initialPlayer;
-
-  // Serialisiert den State für die Vorschau und das Backend
   const configString = useMemo(() => JSON.stringify(charConfig), [charConfig]);
 
   const toggleProperty = (key, value) => {
@@ -49,22 +47,12 @@ export default function CharacterCreator({ onSuccess, initialPlayer = null }) {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-      <h2 className={styles.panelTitle}>
+    <div className={styles.creatorContainer}>
+      <h2 className={appStyles.panelTitle}>
         {isEditMode ? 'Charakter bearbeiten' : 'Neuen Charakter anlegen'}
       </h2>
       
-      {/* Container ist jetzt responsiv, Kamera weiter weg (Z=5) */}
-      <div style={{ 
-        flex: '1 1 250px', 
-        minHeight: '250px',
-        background: '#050508', 
-        borderRadius: '8px', 
-        marginBottom: '1rem', 
-        border: `1px solid #333`, 
-        cursor: 'grab',
-        position: 'relative'
-      }}>
+      <div className={styles.canvasContainer}>
         <Canvas shadows camera={{ position: [0, 1.5, 5], fov: 45 }}>
           <ambientLight intensity={0.5} />
           <directionalLight position={[5, 5, 5]} intensity={1.5} castShadow />
@@ -74,58 +62,52 @@ export default function CharacterCreator({ onSuccess, initialPlayer = null }) {
         </Canvas>
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginBottom: '1rem' }}>
+      <div className={styles.controlsWrapper}>
         <input 
-          className={styles.input} 
+          className={appStyles.input} 
           placeholder="Spielername" 
           value={playerName} 
           onChange={e => setPlayerName(e.target.value)} 
         />
         
-        {/* Editor Controls */}
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+        <div className={styles.buttonRow}>
           <button 
-            className={styles.button} 
-            style={{ flex: 1, padding: '0.5rem', fontSize: '0.9rem', background: charConfig.headShape === 'box' ? 'var(--color-neon-blue)' : 'transparent', color: charConfig.headShape === 'box' ? '#000' : 'var(--color-neon-blue)' }} 
+            className={`${styles.toggleBtn} ${charConfig.headShape === 'box' ? styles.toggleBtnActive : styles.toggleBtnInactive}`} 
             onClick={() => toggleProperty('headShape', 'box')}
           >Eckiger Kopf</button>
           
           <button 
-            className={styles.button} 
-            style={{ flex: 1, padding: '0.5rem', fontSize: '0.9rem', background: charConfig.headShape === 'cylinder' ? 'var(--color-neon-blue)' : 'transparent', color: charConfig.headShape === 'cylinder' ? '#000' : 'var(--color-neon-blue)' }} 
+            className={`${styles.toggleBtn} ${charConfig.headShape === 'cylinder' ? styles.toggleBtnActive : styles.toggleBtnInactive}`} 
             onClick={() => toggleProperty('headShape', 'cylinder')}
           >Runder Kopf</button>
         </div>
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+        <div className={styles.buttonRow}>
           <button 
-            className={styles.button} 
-            style={{ flex: 1, padding: '0.5rem', fontSize: '0.9rem', background: charConfig.hasAntenna ? 'var(--color-neon-blue)' : 'transparent', color: charConfig.hasAntenna ? '#000' : 'var(--color-neon-blue)' }} 
+            className={`${styles.toggleBtn} ${charConfig.hasAntenna ? styles.toggleBtnActive : styles.toggleBtnInactive}`} 
             onClick={() => toggleProperty('hasAntenna', !charConfig.hasAntenna)}
           >Antenne</button>
           
           <button 
-            className={styles.button} 
-            style={{ flex: 1, padding: '0.5rem', fontSize: '0.9rem', background: charConfig.hasGlasses ? 'var(--color-neon-blue)' : 'transparent', color: charConfig.hasGlasses ? '#000' : 'var(--color-neon-blue)' }} 
+            className={`${styles.toggleBtn} ${charConfig.hasGlasses ? styles.toggleBtnActive : styles.toggleBtnInactive}`} 
             onClick={() => toggleProperty('hasGlasses', !charConfig.hasGlasses)}
           >Sonnenbrille</button>
         </div>
 
-        <div style={{ display: 'flex', gap: '10px' }}>
+        <div className={styles.colorRow}>
           <input 
-            className={styles.input} 
+            className={`${appStyles.input} ${styles.colorInput}`} 
             type="color" 
             value={playerColor} 
             onChange={e => setPlayerColor(e.target.value)} 
-            style={{flex: 1, padding: '4px', height: '45px'}}
           />
-          <button className={styles.button} onClick={handleRandomizeColor} style={{flex: 3, height: '45px', padding: 0}}>
+          <button className={`${appStyles.button} ${styles.randomColorBtn}`} onClick={handleRandomizeColor}>
             Farbe würfeln
           </button>
         </div>
       </div>
 
-      <button className={styles.button} onClick={handleSavePlayer}>
+      <button className={appStyles.button} onClick={handleSavePlayer}>
         {isEditMode ? 'Änderungen speichern' : 'Speichern & Anlegen'}
       </button>
     </div>

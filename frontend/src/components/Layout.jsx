@@ -1,5 +1,5 @@
 import { Outlet, NavLink } from 'react-router-dom';
-import styles from '../App.module.css';
+import styles from './Layout.module.css';
 
 export default function Layout() {
   return (
@@ -15,7 +15,6 @@ export default function Layout() {
         <NavLink to="/stats" className={({ isActive }) => `${styles.tab} ${isActive ? styles.tabActive : ''}`}>Stats</NavLink>
       </div>
 
-      {/* Hier wird der Inhalt der jeweiligen Unterseite gerendert */}
       <Outlet />
     </div>
   );

@@ -6,22 +6,23 @@ import * as THREE from 'three';
 import RetroCharacter from '../components/RetroCharacter';
 import CharacterCreator from '../components/CharacterCreator';
 import Modal from '../components/Modal';
-import styles from '../App.module.css';
+import appStyles from '../App.module.css';
+import styles from './CharactersPage.module.css';
 
 function InteractiveAvatar({ player, allPlayersRef, onEdit }) {
   const group = useRef();
   const [isDragged, setIsDragged] = useState(false);
 
+  // Der Radius wurde leicht erhöht, da der Platz nun deutlich größer ist
   const state = useRef({
-    pos: new THREE.Vector3((Math.random() - 0.5) * 6, 0, (Math.random() - 0.5) * 6), // Engerer Start-Radius
+    pos: new THREE.Vector3((Math.random() - 0.5) * 8, 0, (Math.random() - 0.5) * 8), 
     target: new THREE.Vector3(),
     waitTimer: 0,
     speed: 0.02 + Math.random() * 0.02
   });
 
   const pickNewTarget = () => {
-    // Grenze auf 6x6 setzen, damit sie immer sicher im Bild bleiben
-    state.current.target.set((Math.random() - 0.5) * 6, 0, (Math.random() - 0.5) * 6);
+    state.current.target.set((Math.random() - 0.5) * 8, 0, (Math.random() - 0.5) * 8);
     state.current.waitTimer = Math.random() * 2; 
   };
 
@@ -52,9 +53,8 @@ function InteractiveAvatar({ player, allPlayersRef, onEdit }) {
             const pushDir = group.current.position.clone().sub(otherGroup.position).normalize();
             s.pos.add(pushDir.multiplyScalar(0.05)); 
             
-            // Verhindern, dass sie sich durch Kollision aus der Welt schieben
-            s.pos.x = THREE.MathUtils.clamp(s.pos.x, -4, 4);
-            s.pos.z = THREE.MathUtils.clamp(s.pos.z, -4, 4);
+            s.pos.x = THREE.MathUtils.clamp(s.pos.x, -5, 5);
+            s.pos.z = THREE.MathUtils.clamp(s.pos.z, -5, 5);
             
             pickNewTarget(); 
           }
@@ -95,9 +95,8 @@ function InteractiveAvatar({ player, allPlayersRef, onEdit }) {
   const handlePointerMove = (e) => {
     if (isDragged) {
       e.stopPropagation();
-      // Begrenze auch das Drag & Drop auf die innere Plattform
-      group.current.position.x = THREE.MathUtils.clamp(e.point.x, -5, 5);
-      group.current.position.z = THREE.MathUtils.clamp(e.point.z, -5, 5);
+      group.current.position.x = THREE.MathUtils.clamp(e.point.x, -6, 6);
+      group.current.position.z = THREE.MathUtils.clamp(e.point.z, -6, 6);
     }
   };
 
@@ -122,7 +121,6 @@ function InteractiveAvatar({ player, allPlayersRef, onEdit }) {
         }
       }}
     >
-      {/* Wir übergeben avatarConfig (JSON String) als config Prop */}
       <RetroCharacter config={player.avatarConfig} color={player.avatarColor} />
       <Text position={[0, 2.2, 0]} fontSize={0.25} color="white" anchorX="center" anchorY="middle" outlineWidth={0.02} outlineColor="#000">
         {player.name}
@@ -166,29 +164,21 @@ export default function CharactersPage() {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', height: '100%' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <h2 style={{ color: 'var(--color-neon-blue)', margin: 0 }}>Hall of Fame (Plaza)</h2>
-        <button className={styles.button} style={{ width: 'auto' }} onClick={openCreateModal}>
+    <div className={styles.pageWrapper}>
+      <div className={styles.headerRow}>
+        <h2 className={styles.title}>Hall of Fame (Plaza)</h2>
+        <button className={appStyles.button} onClick={openCreateModal}>
           + Neuer Charakter
         </button>
       </div>
       
-      <p style={{ margin: 0, color: '#aaa', fontSize: '0.9rem' }}>
+      <p className={styles.hint}>
         Klicke und ziehe Charaktere zum Aufheben. Klicke auf sie, um sie im 3D-Editor anzupassen!
       </p>
 
-      {/* Responsiver Container, nutzt den verfügbaren Platz (vh) */}
-      <div style={{ 
-        flexGrow: 1, 
-        minHeight: '60vh', 
-        background: '#050508', 
-        border: '1px solid var(--color-neon-blue)', 
-        borderRadius: '12px', 
-        overflow: 'hidden' 
-      }}>
-        {/* Angepasstes Field of View (fov: 35) und etwas höher positionierte Kamera für besseren Überblick */}
-        <Canvas shadows camera={{ position: [0, 10, 14], fov: 35 }}>
+      <div className={styles.canvasContainer}>
+        {/* Durch das neue Flex-Design füllt der Canvas nun den ganzen Rest des Bildschirms aus! */}
+        <Canvas shadows camera={{ position: [0, 12, 16], fov: 35 }}>
           <ambientLight intensity={0.5} />
           <directionalLight position={[5, 10, 5]} intensity={1.5} castShadow />
           
@@ -203,9 +193,9 @@ export default function CharactersPage() {
             />
           ))}
           
-          {/* Das Grid stellt jetzt visuell die Grenze dar */}
-          <gridHelper args={[12, 12, '#00d2ff', '#222']} position={[0, -0.01, 0]} />
-          <ContactShadows position={[0, -0.05, 0]} opacity={0.5} scale={25} blur={2} />
+          {/* Größeres Grid passend zum neuen Platz */}
+          <gridHelper args={[16, 16, '#00d2ff', '#222']} position={[0, -0.01, 0]} />
+          <ContactShadows position={[0, -0.05, 0]} opacity={0.5} scale={30} blur={2} />
         </Canvas>
       </div>
 

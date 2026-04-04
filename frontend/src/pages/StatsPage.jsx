@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { api } from '../services/api';
-import styles from '../App.module.css';
+import appStyles from '../App.module.css';
+import styles from './StatsPage.module.css';
 
 export default function StatsPage() {
   const [stats, setStats] = useState(null);
@@ -12,8 +13,8 @@ export default function StatsPage() {
   }, []);
 
   return (
-    <div className={styles.panel}>
-      <h2 className={styles.panelTitle}>Global Statistics</h2>
+    <div className={appStyles.panel}>
+      <h2 className={appStyles.panelTitle}>Global Statistics</h2>
       {stats ? (
         <div>
           <div className={styles.statRow}>
@@ -22,7 +23,7 @@ export default function StatsPage() {
           </div>
           <div className={styles.statRow}>
             <span>All-Time Highscore:</span>
-            <span style={{color: 'var(--color-neon-yellow)'}}>
+            <span className={styles.highlight}>
               {stats.highscore} ({stats.highscorePlayer})
             </span>
           </div>

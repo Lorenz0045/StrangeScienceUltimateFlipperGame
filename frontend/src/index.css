@@ -26,7 +26,6 @@ body {
   min-height: 100vh;
   display: flex;
   place-items: center justify-content center;
-  /* subtle crt scanline effect or radial gradient */
   background: radial-gradient(circle at center, #111118 0%, #050508 100%);
   background-size: cover;
 }
