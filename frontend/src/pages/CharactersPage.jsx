@@ -5,7 +5,6 @@ import { ContactShadows, Text } from '@react-three/drei';
 import * as THREE from 'three';
 import RetroCharacter from '../components/RetroCharacter';
 import CharacterCreator from '../components/CharacterCreator';
-import Modal from '../components/Modal';
 import appStyles from '../App.module.css';
 import styles from './CharactersPage.module.css';
 
@@ -13,16 +12,15 @@ function InteractiveAvatar({ player, allPlayersRef, onEdit }) {
   const group = useRef();
   const [isDragged, setIsDragged] = useState(false);
 
-  // Der Radius wurde leicht erhöht, da der Platz nun deutlich größer ist
   const state = useRef({
-    pos: new THREE.Vector3((Math.random() - 0.5) * 8, 0, (Math.random() - 0.5) * 8), 
+    pos: new THREE.Vector3((Math.random() - 0.5) * 18, 0, (Math.random() - 0.5) * 18), 
     target: new THREE.Vector3(),
     waitTimer: 0,
     speed: 0.02 + Math.random() * 0.02
   });
 
   const pickNewTarget = () => {
-    state.current.target.set((Math.random() - 0.5) * 8, 0, (Math.random() - 0.5) * 8);
+    state.current.target.set((Math.random() - 0.5) * 18, 0, (Math.random() - 0.5) * 18);
     state.current.waitTimer = Math.random() * 2; 
   };
 
@@ -53,14 +51,14 @@ function InteractiveAvatar({ player, allPlayersRef, onEdit }) {
             const pushDir = group.current.position.clone().sub(otherGroup.position).normalize();
             s.pos.add(pushDir.multiplyScalar(0.05)); 
             
-            s.pos.x = THREE.MathUtils.clamp(s.pos.x, -5, 5);
-            s.pos.z = THREE.MathUtils.clamp(s.pos.z, -5, 5);
-            
+            s.pos.x = THREE.MathUtils.clamp(s.pos.x, -10, 10);
+            s.pos.z = THREE.MathUtils.clamp(s.pos.z, -10, 10);
             pickNewTarget(); 
           }
         }
       });
 
+      // Gehen
       if (s.waitTimer > 0) {
         s.waitTimer -= delta;
       } else {
@@ -95,8 +93,8 @@ function InteractiveAvatar({ player, allPlayersRef, onEdit }) {
   const handlePointerMove = (e) => {
     if (isDragged) {
       e.stopPropagation();
-      group.current.position.x = THREE.MathUtils.clamp(e.point.x, -6, 6);
-      group.current.position.z = THREE.MathUtils.clamp(e.point.z, -6, 6);
+      group.current.position.x = THREE.MathUtils.clamp(e.point.x, -10, 10);
+      group.current.position.z = THREE.MathUtils.clamp(e.point.z, -10, 10);
     }
   };
 
@@ -140,8 +138,10 @@ function DragPlane() {
 
 export default function CharactersPage() {
   const [players, setPlayers] = useState([]);
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  
+  const [sidebarMode, setSidebarMode] = useState('HIDDEN'); // 'HIDDEN', 'LIST', 'EDIT', 'CREATE'
   const [editingPlayer, setEditingPlayer] = useState(null); 
+  const [searchQuery, setSearchQuery] = useState('');
   
   const allPlayersRef = useRef([]); 
 
@@ -153,62 +153,120 @@ export default function CharactersPage() {
     loadPlayers();
   }, []);
 
-  const openCreateModal = () => {
+  const openCreateMode = () => {
     setEditingPlayer(null); 
-    setIsModalOpen(true);
+    setSidebarMode('CREATE');
   };
 
-  const openEditModal = (player) => {
+  const openEditMode = (player) => {
     setEditingPlayer(player); 
-    setIsModalOpen(true);
+    setSidebarMode('EDIT');
   };
+
+  const closeSidebar = () => {
+    setSidebarMode('HIDDEN');
+    setEditingPlayer(null);
+  };
+
+  const filteredPlayers = players.filter(p => 
+    p.name.toLowerCase().includes(searchQuery.toLowerCase())
+  );
 
   return (
     <div className={styles.pageWrapper}>
-      <div className={styles.headerRow}>
-        <h2 className={styles.title}>Hall of Fame (Plaza)</h2>
-        <button className={appStyles.button} onClick={openCreateModal}>
-          + Neuer Charakter
-        </button>
-      </div>
       
-      <p className={styles.hint}>
-        Klicke und ziehe Charaktere zum Aufheben. Klicke auf sie, um sie im 3D-Editor anzupassen!
-      </p>
-
-      <div className={styles.canvasContainer}>
-        {/* Durch das neue Flex-Design füllt der Canvas nun den ganzen Rest des Bildschirms aus! */}
-        <Canvas shadows camera={{ position: [0, 12, 16], fov: 35 }}>
-          <ambientLight intensity={0.5} />
-          <directionalLight position={[5, 10, 5]} intensity={1.5} castShadow />
+      <div className={styles.plazaMain}>
+        <div className={styles.headerRow}>
+          <div>
+            <h2 className={styles.title}>Hall of Fame (Plaza)</h2>
+            <p className={styles.hint}>Klicke einen Charakter in der 3D Welt an, um ihn zu bearbeiten!</p>
+          </div>
           
-          <DragPlane /> 
+          <button 
+            className={appStyles.button} 
+            style={{ width: 'auto' }} 
+            onClick={() => setSidebarMode('LIST')}
+          >
+            Alle Charaktere (Suche)
+          </button>
+        </div>
 
-          {players.map(p => (
-            <InteractiveAvatar 
-              key={p.id} 
-              player={p} 
-              allPlayersRef={allPlayersRef} 
-              onEdit={openEditModal} 
-            />
-          ))}
-          
-          {/* Größeres Grid passend zum neuen Platz */}
-          <gridHelper args={[16, 16, '#00d2ff', '#222']} position={[0, -0.01, 0]} />
-          <ContactShadows position={[0, -0.05, 0]} opacity={0.5} scale={30} blur={2} />
-        </Canvas>
+        <div className={styles.canvasContainer}>
+          <Canvas shadows camera={{ position: [0, 14, 20], fov: 40 }}>
+            <ambientLight intensity={0.5} />
+            <directionalLight position={[5, 10, 5]} intensity={1.5} castShadow />
+            
+            <DragPlane /> 
+
+            {players.map(p => (
+              <InteractiveAvatar 
+                key={p.id} 
+                player={p} 
+                allPlayersRef={allPlayersRef} 
+                onEdit={openEditMode} 
+              />
+            ))}
+            
+            <gridHelper args={[24, 24, '#00d2ff', '#222']} position={[0, -0.01, 0]} />
+            <ContactShadows position={[0, -0.05, 0]} opacity={0.5} scale={40} blur={2} />
+          </Canvas>
+        </div>
       </div>
 
-      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)}>
-        <CharacterCreator 
-          key={editingPlayer ? editingPlayer.id : 'new'} 
-          initialPlayer={editingPlayer} 
-          onSuccess={() => {
-            setIsModalOpen(false);
-            loadPlayers(); 
-          }} 
-        />
-      </Modal>
+      <div className={`${styles.sidebar} ${sidebarMode === 'HIDDEN' ? styles.sidebarHidden : ''}`}>
+        
+        {sidebarMode === 'LIST' && (
+          <>
+            <div className={styles.sidebarHeader}>
+              <h3 className={styles.sidebarTitle}>Charakter-Liste</h3>
+              <button className={styles.closeSidebarBtn} onClick={closeSidebar}>&times;</button>
+            </div>
+            
+            <input 
+              type="text" 
+              className={styles.searchBar} 
+              placeholder="🔍 Spieler suchen..." 
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+
+            <button className={appStyles.button} onClick={openCreateMode}>
+              + Neu Anlegen
+            </button>
+
+            <div className={styles.charList}>
+              {filteredPlayers.length === 0 && <p style={{color: '#888', textAlign: 'center'}}>Keine Charaktere gefunden.</p>}
+              {filteredPlayers.map(p => (
+                <div key={p.id} className={styles.charListItem} onClick={() => openEditMode(p)}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <span className={appStyles.colorIndicator} style={{backgroundColor: p.avatarColor}}></span>
+                    <strong style={{color: '#fff'}}>{p.name}</strong>
+                  </div>
+                  <span style={{color: '#555'}}>✎</span>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+
+        {(sidebarMode === 'EDIT' || sidebarMode === 'CREATE') && (
+          <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+            <button className={styles.backBtn} onClick={() => setSidebarMode('LIST')}>
+              ← Zurück zur Liste
+            </button>
+            
+            <CharacterCreator 
+              key={editingPlayer ? editingPlayer.id : 'new'} 
+              initialPlayer={editingPlayer} 
+              onSuccess={() => {
+                setSidebarMode('LIST'); 
+                loadPlayers(); 
+              }} 
+            />
+          </div>
+        )}
+      </div>
+
     </div>
   );
 }
