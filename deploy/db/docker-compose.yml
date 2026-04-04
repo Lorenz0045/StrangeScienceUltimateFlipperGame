@@ -4,17 +4,17 @@ services:
     container_name: flipper-db
     restart: unless-stopped
     environment:
-      POSTGRES_DB: flipper
-      POSTGRES_USER: flipper_user
-      POSTGRES_PASSWORD: flipper_password
+      POSTGRES_USER: ${POSTGRES_USER:-flipper_user}  # Standardwert, wenn nicht in .env gesetzt
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-flipper_password} # Standardwert, wenn nicht in .env gesetzt
+      POSTGRES_DB: ${POSTGRES_DB:-flipper_data_db}          # Standardwert, wenn nicht in .env gesetzt
     volumes:
       - pgdata:/var/lib/postgresql/data
     networks:
       - flipper-net
     # Port 5432 hier nur lokal im Docker-Netzwerk verfuegbar, nicht nach aussen exportiert fuer Sicherheit.
     # Wenn du zur Entwicklung direkt per DBeaver etc drauf willst, naechste Zeilen einkommentieren:
-    # ports:
-    #   - "5432:5432"
+    ports:
+      - "5432:5432"
 
 volumes:
   pgdata:
