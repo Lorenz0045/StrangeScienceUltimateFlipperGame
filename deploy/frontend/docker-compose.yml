@@ -1,0 +1,13 @@
+services:
+  frontend:
+    image: ghcr.io/lorenz0045/flipper-frontend:latest
+    container_name: flipper-frontend
+    restart: unless-stopped
+    ports:
+      - "80:80"   # Das Frontend ist ueber den Standard HTTP Port des Servers erreichbar
+    networks:
+      - flipper-net
+
+networks:
+  flipper-net:
+    external: true

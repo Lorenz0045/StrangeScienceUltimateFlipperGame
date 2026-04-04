@@ -1,0 +1,36 @@
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@400;600&display=swap');
+
+:root {
+  --color-bg-dark: #0a0a0f;
+  --color-bg-panel: #1a1a24;
+  --color-neon-blue: #00d2ff;
+  --color-neon-yellow: #fcee0a;
+  --color-neon-red: #ff003c;
+  --color-text-primary: #e0e0e0;
+  
+  font-family: 'Inter', system-ui, Avenir, Helvetica, Arial, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+
+  color-scheme: dark;
+  background-color: var(--color-bg-dark);
+  color: var(--color-text-primary);
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  display: flex;
+  place-items: center justify-content center;
+  /* subtle crt scanline effect or radial gradient */
+  background: radial-gradient(circle at center, #111118 0%, #050508 100%);
+  background-size: cover;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: 'Orbitron', 'Inter', sans-serif;
+}
