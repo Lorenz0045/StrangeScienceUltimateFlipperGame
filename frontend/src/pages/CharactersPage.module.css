@@ -53,8 +53,8 @@
 }
 
 .canvasContainer {
-  flex-grow: 1; 
-  min-height: 70vh; 
+  width: 100%;
+  height: 80vh; 
   background: #050508;
   border: 1px solid var(--color-neon-blue);
   border-radius: 12px;
@@ -75,7 +75,7 @@
   display: flex;
   flex-direction: column;
   gap: 1rem;
-  z-index: 9999;
+  z-index: 9999; 
   transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   transform: translateX(-100%); 
   box-sizing: border-box;
