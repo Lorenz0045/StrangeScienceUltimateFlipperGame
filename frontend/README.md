@@ -1,16 +1,25 @@
-# React + Vite
+# Strange Science Flipper - Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Dies ist die React/Vite-basierte Benutzeroberfläche für das Strange Science Flipper System. Es bietet Neon-Retro-Visuals und eine interaktive 3D-Umgebung für die Charakterverwaltung.
 
-Currently, two official plugins are available:
+## 🚀 Technologien
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **React 19 & Vite**: Für blitzschnelles HMR und modernes Component-Rendering.
+- **React Router**: Für clientseitiges Routing (`/`, `/plaza`, `/stats`).
+- **React Three Fiber & Drei**: Für das Rendern der prozeduralen 3D-Low-Poly-Avatare.
+- **WebSockets**: Für Echtzeit-Updates vom Backend (Zero Latency Polling).
 
-## React Compiler
+## 📂 Projektstruktur
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- `/src/components/`: Wiederverwendbare UI-Bausteine (Modal, Layout, 3D-RetroCharacter).
+- `/src/pages/`: Die Hauptansichten der Anwendung.
+  - `MatchPage.jsx`: Live-Match-Setup und Hardware-Synchronisation.
+  - `CharactersPage.jsx`: Die interaktive "Mii Plaza" (3D-Raum mit Kollisionserkennung und Drag&Drop).
+  - `StatsPage.jsx`: Globale Spielstatistiken.
+- `/src/services/api.js`: Zentraler Service-Layer für alle REST-API-Aufrufe.
 
-## Expanding the ESLint configuration
+## 🎲 Das 3D-Avatar System
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Charaktere werden prozedural generiert. Anstelle von großen `.glb`-Modellen speichern wir nur einen winzigen `seed` (String) in der Datenbank. Die `RetroCharacter.jsx`-Komponente berechnet aus diesem Seed deterministisch das Aussehen des Roboters (Kopfform, Augenabstand, Antenne). 
+
+In der `CharactersPage` (Plaza) navigieren die Avatare autonom über eine einfache Frame-Loop-KI und stoßen sich bei Kollisionen gegenseitig ab.

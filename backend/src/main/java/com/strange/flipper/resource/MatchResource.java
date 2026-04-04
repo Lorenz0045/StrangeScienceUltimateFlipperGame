@@ -1,65 +1,55 @@
 package com.strange.flipper.resource;
 
-import com.strange.flipper.model.*;
-import jakarta.transaction.Transactional;
-import jakarta.ws.rs.*;
-import jakarta.ws.rs.core.MediaType;
-import jakarta.ws.rs.core.Response;
-import java.util.List;
 import java.time.LocalDateTime;
+import java.util.List;
 
-@Path("/api")
+import com.strange.flipper.model.Match;
+import com.strange.flipper.model.MatchPlayer;
+import com.strange.flipper.model.MatchState;
+import com.strange.flipper.model.Player;
+import com.strange.flipper.websocket.MatchWebSocket;
+
+import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.MediaType;
+
+@Path("/api/matches")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
 public class MatchResource {
 
-    // --- DTOs ---
+    @Inject
+    MatchWebSocket matchWebSocket;
+
     public static class SetupRequest {
-        public List<Long> playerIds; // Reihenfolge 1-4
+        public List<Long> playerIds; 
     }
 
-    public static class HardwareStartRequest {
-        public int detectedPlayers;
-    }
-
-    public static class HardwareRoundEndRequest {
-        public long score;
-    }
-
-    // --- PLAYERS ---
     @GET
-    @Path("/players")
-    public List<Player> getPlayers() {
-        return Player.listAll();
-    }
-
-    @POST
-    @Path("/players")
-    @Transactional
-    public Player addPlayer(Player player) {
-        player.persist();
-        return player;
-    }
-
-    // --- MATCH UI ---
-    @GET
-    @Path("/matches")
     public List<Match> getMatches() {
         return Match.listAll();
     }
 
     @GET
-    @Path("/matches/current")
+    @Path("/current")
     public Match getCurrentMatch() {
-        return (Match) Match.find("status in (?1, ?2, ?3, ?4)", MatchState.SETUP, MatchState.WAITING_FOR_HARDWARE,
+        return (Match) Match.find("status in (?1, ?2, ?3, ?4)", 
+                MatchState.SETUP, MatchState.WAITING_FOR_HARDWARE,
                 MatchState.CONFLICT, MatchState.RUNNING).firstResultOptional().orElse(null);
     }
 
     @POST
-    @Path("/matches/setup")
+    @Path("/setup")
     @Transactional
     public Match setupMatch(SetupRequest request) {
-        // Abbruch existierender offener Matches (fuer Re-Setup)
+        // Alte offene Matches abbrechen
         Match.update("status = ?1 where status in (?2, ?3, ?4)",
                 MatchState.FINISHED, MatchState.SETUP, MatchState.WAITING_FOR_HARDWARE, MatchState.CONFLICT);
 
@@ -81,92 +71,22 @@ public class MatchResource {
                 match.players.add(mp);
             }
         }
+        matchWebSocket.notifyClients(); // UI über WebSocket benachrichtigen
         return match;
     }
 
     @POST
-    @Path("/matches/{id}/ui/resolve-conflict")
+    @Path("/{id}/ui/resolve-conflict")
     @Transactional
     public Match resolveConflict(@PathParam("id") Long id) {
         Match match = Match.findById(id);
-        if (match == null)
-            throw new NotFoundException();
-        // UI überschreibt den Hardware State oder bestätigt ihn
+        if (match == null) {
+            throw new NotFoundException("Match nicht gefunden");
+        }
         match.status = MatchState.WAITING_FOR_HARDWARE;
         match.persist();
-        return match;
-    }
-
-    // --- MATCH HARDWARE (RASPI) ---
-    @POST
-    @Path("/matches/{id}/hardware/start")
-    @Transactional
-    public Response hardwareStart(@PathParam("id") Long id, HardwareStartRequest req) {
-        Match match = Match.findById(id);
-        if (match == null)
-            return Response.status(404).entity("Match not found").build();
-
-        match.detectedHardwarePlayers = req.detectedPlayers;
-
-        if (match.detectedHardwarePlayers != match.expectedPlayers) {
-            match.status = MatchState.CONFLICT;
-            match.persist();
-            // Pi bekommt 409 Conflict und muss warten
-            return Response.status(Response.Status.CONFLICT).entity(match).build();
-        } else {
-            match.status = MatchState.RUNNING;
-            match.persist();
-            return Response.ok(match).build();
-        }
-    }
-
-    @POST
-    @Path("/matches/{id}/hardware/round/start")
-    @Transactional
-    public Match hardwareRoundStart(@PathParam("id") Long id) {
-        Match match = Match.findById(id);
-        if (match == null)
-            throw new NotFoundException();
-
-        MatchRound round = new MatchRound();
-        round.match = match;
-        // Finde aktiven Spieler anhand der Bisherigen Runden (rudimentäre Logik)
-        long existingRounds = MatchRound.count("match", match);
-        int currentPlayerIndex = (int) (existingRounds % match.expectedPlayers); // round robin
-
-        if (currentPlayerIndex < match.players.size()) {
-            round.player = match.players.get(currentPlayerIndex).player;
-        }
-        round.roundIndex = (int) existingRounds + 1;
-        round.startTime = LocalDateTime.now();
-        round.persist();
-        return match;
-    }
-
-    @POST
-    @Path("/matches/{id}/hardware/round/end")
-    @Transactional
-    public Match hardwareRoundEnd(@PathParam("id") Long id, HardwareRoundEndRequest req) {
-        Match match = Match.findById(id);
-        if (match == null)
-            throw new NotFoundException();
-
-        // Letzte aktive Runde finden
-        MatchRound round = MatchRound.find("match = ?1 order by startTime desc", match).firstResult();
-        if (round != null) {
-            MatchPlayer mp = MatchPlayer.find("match = ?1 and player = ?2", match, round.player).firstResult();
-            if (mp != null) {
-                long previousScore = mp.finalScore;
-                long roundNetScore = req.score - previousScore;
-                
-                round.currentScore = roundNetScore;
-                round.endTime = LocalDateTime.now();
-                round.persist();
-
-                mp.finalScore = req.score;
-                mp.persist();
-            }
-        }
+        
+        matchWebSocket.notifyClients(); // UI über WebSocket benachrichtigen
         return match;
     }
 }
