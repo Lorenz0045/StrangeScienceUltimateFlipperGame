@@ -5,6 +5,7 @@ import { ContactShadows, Text } from '@react-three/drei';
 import * as THREE from 'three';
 import RetroCharacter from '../components/RetroCharacter';
 import CharacterCreator from '../components/CharacterCreator';
+import Modal from '../components/Modal';
 import appStyles from '../App.module.css';
 import styles from './CharactersPage.module.css';
 
@@ -100,7 +101,7 @@ function InteractiveAvatar({ player, allPlayersRef, onEdit }) {
     e.stopPropagation();
     setIsDragged(false);
     e.target.releasePointerCapture(e.pointerId);
-    pickNewTarget(); 
+    pickNewTarget();
   };
 
   return (
@@ -134,11 +135,11 @@ function InteractiveAvatar({ player, allPlayersRef, onEdit }) {
 export default function CharactersPage() {
   const [players, setPlayers] = useState([]);
   
-  // Sidebar States
-  const [sidebarMode, setSidebarMode] = useState('HIDDEN'); // 'HIDDEN', 'LIST', 'EDIT', 'CREATE'
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingPlayer, setEditingPlayer] = useState(null); 
-  const [searchQuery, setSearchQuery] = useState('');
   
+  const [searchQuery, setSearchQuery] = useState('');
   const allPlayersRef = useRef([]); 
 
   const loadPlayers = () => {
@@ -149,24 +150,15 @@ export default function CharactersPage() {
     loadPlayers();
   }, []);
 
-  const openCreateMode = () => {
+  const openCreateModal = () => {
     setEditingPlayer(null); 
-    setSidebarMode('CREATE');
+    setIsModalOpen(true);
+    setIsSidebarOpen(false); 
   };
 
-  const openEditMode = (player) => {
+  const openEditModal = (player) => {
     setEditingPlayer(player); 
-    setSidebarMode('EDIT');
-  };
-
-  const closeSidebar = () => {
-    setSidebarMode('HIDDEN');
-    setEditingPlayer(null);
-  };
-
-  const toggleSidebarList = () => {
-    if (sidebarMode === 'HIDDEN') setSidebarMode('LIST');
-    else closeSidebar();
+    setIsModalOpen(true);
   };
 
   const filteredPlayers = players.filter(p => 
@@ -176,9 +168,42 @@ export default function CharactersPage() {
   return (
     <div className={styles.pageWrapper}>
       
+      <div 
+        className={`${styles.sidebarBackdrop} ${isSidebarOpen ? styles.sidebarBackdropVisible : ''}`}
+        onClick={() => setIsSidebarOpen(false)}
+      ></div>
+
+      <div className={`${styles.sidebar} ${isSidebarOpen ? styles.sidebarOpen : ''}`}>
+        <div className={styles.sidebarHeader}>
+          <h3 className={styles.sidebarTitle}>Charakter-Liste</h3>
+          <button className={styles.closeSidebarBtn} onClick={() => setIsSidebarOpen(false)}>&times;</button>
+        </div>
+        
+        <input 
+          type="text" 
+          className={styles.searchBar} 
+          placeholder="🔍 Spieler suchen..." 
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+        />
+
+        <div className={styles.charList}>
+          {filteredPlayers.length === 0 && <p style={{color: '#888', textAlign: 'center', marginTop: '1rem'}}>Keine Charaktere gefunden.</p>}
+          {filteredPlayers.map(p => (
+            <div key={p.id} className={styles.charListItem} onClick={() => openEditModal(p)}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <span className={appStyles.colorIndicator} style={{backgroundColor: p.avatarColor}}></span>
+                <strong style={{color: '#fff'}}>{p.name}</strong>
+              </div>
+              <span style={{color: '#555'}}>✎</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
       <div className={styles.headerRow}>
         <div className={styles.headerLeft}>
-          <button className={styles.iconBtn} onClick={toggleSidebarList} title="Charaktere anzeigen">
+          <button className={styles.iconBtn} onClick={() => setIsSidebarOpen(true)} title="Menü">
             ☰
           </button>
           <div>
@@ -187,64 +212,12 @@ export default function CharactersPage() {
           </div>
         </div>
         
-        <button className={appStyles.button} style={{ width: 'auto' }} onClick={openCreateMode}>
+        <button className={appStyles.button} style={{ width: 'auto' }} onClick={openCreateModal}>
           + Neuer Charakter
         </button>
       </div>
 
       <div className={styles.canvasContainer}>
-        <div className={`${styles.sidebar} ${sidebarMode !== 'HIDDEN' ? styles.sidebarOpen : ''}`}>
-          
-          {/* State 1: Liste & Suche */}
-          {sidebarMode === 'LIST' && (
-            <>
-              <div className={styles.sidebarHeader}>
-                <h3 className={styles.sidebarTitle}>Charakter-Liste</h3>
-                <button className={styles.closeSidebarBtn} onClick={closeSidebar}>&times;</button>
-              </div>
-              
-              <input 
-                type="text" 
-                className={styles.searchBar} 
-                placeholder="🔍 Spieler suchen..." 
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
-
-              <div className={styles.charList}>
-                {filteredPlayers.length === 0 && <p style={{color: '#888', textAlign: 'center', marginTop: '1rem'}}>Keine Charaktere gefunden.</p>}
-                {filteredPlayers.map(p => (
-                  <div key={p.id} className={styles.charListItem} onClick={() => openEditMode(p)}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                      <span className={appStyles.colorIndicator} style={{backgroundColor: p.avatarColor}}></span>
-                      <strong style={{color: '#fff'}}>{p.name}</strong>
-                    </div>
-                    <span style={{color: '#555'}}>✎</span>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-
-          {/* State 2: Editor (Create / Edit) */}
-          {(sidebarMode === 'EDIT' || sidebarMode === 'CREATE') && (
-            <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-              <button className={styles.backBtn} onClick={() => setSidebarMode('LIST')}>
-                ← Zurück zur Liste
-              </button>
-              
-              <CharacterCreator 
-                key={editingPlayer ? editingPlayer.id : 'new'} 
-                initialPlayer={editingPlayer} 
-                onSuccess={() => {
-                  setSidebarMode('HIDDEN'); 
-                  loadPlayers(); 
-                }} 
-              />
-            </div>
-          )}
-        </div>
-
         <Canvas shadows camera={{ position: [0, 14, 20], fov: 40 }}>
           <ambientLight intensity={0.5} />
           <directionalLight position={[5, 10, 5]} intensity={1.5} castShadow />
@@ -254,7 +227,7 @@ export default function CharactersPage() {
               key={p.id} 
               player={p} 
               allPlayersRef={allPlayersRef} 
-              onEdit={openEditMode} 
+              onEdit={openEditModal} 
             />
           ))}
           
@@ -262,6 +235,17 @@ export default function CharactersPage() {
           <ContactShadows position={[0, -0.05, 0]} opacity={0.5} scale={40} blur={2} />
         </Canvas>
       </div>
+
+      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)}>
+        <CharacterCreator 
+          key={editingPlayer ? editingPlayer.id : 'new'} 
+          initialPlayer={editingPlayer} 
+          onSuccess={() => {
+            setIsModalOpen(false);
+            loadPlayers(); 
+          }} 
+        />
+      </Modal>
 
     </div>
   );
