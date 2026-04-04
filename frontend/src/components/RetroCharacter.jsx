@@ -1,24 +1,24 @@
 import { useRef, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 
-export default function RetroCharacter({ seed, color }) {
+export default function RetroCharacter({ config, color }) {
   const group = useRef();
   
+  // Parst die JSON-Config oder setzt Fallbacks, falls noch alte Seed-Strings in der DB sind
   const charProps = useMemo(() => {
-    // Falls alte Daten ohne Seed in der DB liegen, nutzen wir einen Fallback
-    const safeSeed = seed || 'default';
-    let hash = 0;
-    for (let i = 0; i < safeSeed.length; i++) {
-        hash = safeSeed.charCodeAt(i) + ((hash << 5) - hash);
+    try {
+      const parsed = JSON.parse(config);
+      return {
+        headShape: parsed.headShape || 'box',
+        hasAntenna: !!parsed.hasAntenna,
+        hasGlasses: !!parsed.hasGlasses,
+        floatSpeed: parsed.floatSpeed || 1.5
+      };
+    } catch (e) {
+      // Fallback für alte Daten
+      return { headShape: 'box', hasAntenna: true, hasGlasses: false, floatSpeed: 1.5 };
     }
-    
-    return { 
-      isSquareHead: hash % 2 === 0,
-      hasAntenna: Math.abs(hash) % 3 === 0,
-      eyeWidth: 0.1 + (Math.abs(hash) % 10) / 100,
-      floatSpeed: 1 + (Math.abs(hash) % 5) / 2
-    };
-  }, [seed]);
+  }, [config]);
 
   useFrame((state) => {
     const t = state.clock.getElapsedTime();
@@ -35,7 +35,7 @@ export default function RetroCharacter({ seed, color }) {
 
       {/* Kopf */}
       <mesh position={[0, 1.4, 0]} castShadow>
-        {charProps.isSquareHead ? (
+        {charProps.headShape === 'box' ? (
           <boxGeometry args={[0.6, 0.6, 0.6]} />
         ) : (
           <cylinderGeometry args={[0.3, 0.3, 0.6, 8]} />
@@ -51,15 +51,37 @@ export default function RetroCharacter({ seed, color }) {
         </mesh>
       )}
 
-      {/* Augen */}
-      <mesh position={[-0.15, 1.45, 0.31]}>
-        <boxGeometry args={[charProps.eyeWidth, 0.1, 0.1]} />
-        <meshStandardMaterial color="black" />
-      </mesh>
-      <mesh position={[0.15, 1.45, 0.31]}>
-        <boxGeometry args={[charProps.eyeWidth, 0.1, 0.1]} />
-        <meshStandardMaterial color="black" />
-      </mesh>
+      {/* Augen oder Sonnenbrille */}
+      {charProps.hasGlasses ? (
+        <group position={[0, 1.45, 0.31]}>
+          {/* Cool Retro Sunglasses */}
+          <mesh position={[-0.15, 0, 0]}>
+            <boxGeometry args={[0.25, 0.15, 0.1]} />
+            <meshStandardMaterial color="#111" />
+          </mesh>
+          <mesh position={[0.15, 0, 0]}>
+            <boxGeometry args={[0.25, 0.15, 0.1]} />
+            <meshStandardMaterial color="#111" />
+          </mesh>
+          {/* Brillensteg */}
+          <mesh position={[0, 0.05, 0]}>
+            <boxGeometry args={[0.1, 0.05, 0.05]} />
+            <meshStandardMaterial color="#111" />
+          </mesh>
+        </group>
+      ) : (
+        <group position={[0, 1.45, 0.31]}>
+          {/* Normale Augen */}
+          <mesh position={[-0.15, 0, 0]}>
+            <boxGeometry args={[0.1, 0.1, 0.1]} />
+            <meshStandardMaterial color="black" />
+          </mesh>
+          <mesh position={[0.15, 0, 0]}>
+            <boxGeometry args={[0.1, 0.1, 0.1]} />
+            <meshStandardMaterial color="black" />
+          </mesh>
+        </group>
+      )}
     </group>
   );
 }

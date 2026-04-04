@@ -1,5 +1,3 @@
-// src/pages/CharactersPage.jsx
-
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { api } from '../services/api';
 import { Canvas, useFrame } from '@react-three/fiber';
@@ -10,20 +8,20 @@ import CharacterCreator from '../components/CharacterCreator';
 import Modal from '../components/Modal';
 import styles from '../App.module.css';
 
-// Interaktiver Avatar, der kollidiert und via Drag & Drop verschoben werden kann
 function InteractiveAvatar({ player, allPlayersRef, onEdit }) {
   const group = useRef();
   const [isDragged, setIsDragged] = useState(false);
 
   const state = useRef({
-    pos: new THREE.Vector3((Math.random() - 0.5) * 8, 0, (Math.random() - 0.5) * 8),
+    pos: new THREE.Vector3((Math.random() - 0.5) * 6, 0, (Math.random() - 0.5) * 6), // Engerer Start-Radius
     target: new THREE.Vector3(),
     waitTimer: 0,
     speed: 0.02 + Math.random() * 0.02
   });
 
   const pickNewTarget = () => {
-    state.current.target.set((Math.random() - 0.5) * 10, 0, (Math.random() - 0.5) * 10);
+    // Grenze auf 6x6 setzen, damit sie immer sicher im Bild bleiben
+    state.current.target.set((Math.random() - 0.5) * 6, 0, (Math.random() - 0.5) * 6);
     state.current.waitTimer = Math.random() * 2; 
   };
 
@@ -47,19 +45,22 @@ function InteractiveAvatar({ player, allPlayersRef, onEdit }) {
 
       const s = state.current;
       
-      // Kollision
       allPlayersRef.current.forEach(otherGroup => {
         if (otherGroup !== group.current && otherGroup !== null) {
           const dist = group.current.position.distanceTo(otherGroup.position);
           if (dist < 1.2) { 
             const pushDir = group.current.position.clone().sub(otherGroup.position).normalize();
             s.pos.add(pushDir.multiplyScalar(0.05)); 
+            
+            // Verhindern, dass sie sich durch Kollision aus der Welt schieben
+            s.pos.x = THREE.MathUtils.clamp(s.pos.x, -4, 4);
+            s.pos.z = THREE.MathUtils.clamp(s.pos.z, -4, 4);
+            
             pickNewTarget(); 
           }
         }
       });
 
-      // Laufen
       if (s.waitTimer > 0) {
         s.waitTimer -= delta;
       } else {
@@ -94,8 +95,9 @@ function InteractiveAvatar({ player, allPlayersRef, onEdit }) {
   const handlePointerMove = (e) => {
     if (isDragged) {
       e.stopPropagation();
-      group.current.position.x = e.point.x;
-      group.current.position.z = e.point.z;
+      // Begrenze auch das Drag & Drop auf die innere Plattform
+      group.current.position.x = THREE.MathUtils.clamp(e.point.x, -5, 5);
+      group.current.position.z = THREE.MathUtils.clamp(e.point.z, -5, 5);
     }
   };
 
@@ -116,11 +118,12 @@ function InteractiveAvatar({ player, allPlayersRef, onEdit }) {
       onClick={(e) => {
         if (!isDragged) {
           e.stopPropagation();
-          onEdit(player); // Öffne den Modal-Editor für diesen Spieler!
+          onEdit(player); 
         }
       }}
     >
-      <RetroCharacter seed={player.avatarConfig} color={player.avatarColor} />
+      {/* Wir übergeben avatarConfig (JSON String) als config Prop */}
+      <RetroCharacter config={player.avatarConfig} color={player.avatarColor} />
       <Text position={[0, 2.2, 0]} fontSize={0.25} color="white" anchorX="center" anchorY="middle" outlineWidth={0.02} outlineColor="#000">
         {player.name}
       </Text>
@@ -139,10 +142,8 @@ function DragPlane() {
 
 export default function CharactersPage() {
   const [players, setPlayers] = useState([]);
-  
-  // States für das Modal
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingPlayer, setEditingPlayer] = useState(null); // Speichert den anzupassenden Spieler
+  const [editingPlayer, setEditingPlayer] = useState(null); 
   
   const allPlayersRef = useRef([]); 
 
@@ -155,17 +156,17 @@ export default function CharactersPage() {
   }, []);
 
   const openCreateModal = () => {
-    setEditingPlayer(null); // Keiner ausgewählt = Neu anlegen
+    setEditingPlayer(null); 
     setIsModalOpen(true);
   };
 
   const openEditModal = (player) => {
-    setEditingPlayer(player); // Gewählter Spieler = Bearbeiten
+    setEditingPlayer(player); 
     setIsModalOpen(true);
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', height: '100%' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <h2 style={{ color: 'var(--color-neon-blue)', margin: 0 }}>Hall of Fame (Plaza)</h2>
         <button className={styles.button} style={{ width: 'auto' }} onClick={openCreateModal}>
@@ -177,8 +178,17 @@ export default function CharactersPage() {
         Klicke und ziehe Charaktere zum Aufheben. Klicke auf sie, um sie im 3D-Editor anzupassen!
       </p>
 
-      <div style={{ height: '65vh', background: '#050508', border: '1px solid var(--color-neon-blue)', borderRadius: '12px', overflow: 'hidden' }}>
-        <Canvas shadows camera={{ position: [0, 8, 12], fov: 40 }}>
+      {/* Responsiver Container, nutzt den verfügbaren Platz (vh) */}
+      <div style={{ 
+        flexGrow: 1, 
+        minHeight: '60vh', 
+        background: '#050508', 
+        border: '1px solid var(--color-neon-blue)', 
+        borderRadius: '12px', 
+        overflow: 'hidden' 
+      }}>
+        {/* Angepasstes Field of View (fov: 35) und etwas höher positionierte Kamera für besseren Überblick */}
+        <Canvas shadows camera={{ position: [0, 10, 14], fov: 35 }}>
           <ambientLight intensity={0.5} />
           <directionalLight position={[5, 10, 5]} intensity={1.5} castShadow />
           
@@ -189,17 +199,17 @@ export default function CharactersPage() {
               key={p.id} 
               player={p} 
               allPlayersRef={allPlayersRef} 
-              onEdit={openEditModal} // Übergibt die Funktion
+              onEdit={openEditModal} 
             />
           ))}
           
-          <gridHelper args={[20, 20, '#00d2ff', '#222']} position={[0, -0.01, 0]} />
+          {/* Das Grid stellt jetzt visuell die Grenze dar */}
+          <gridHelper args={[12, 12, '#00d2ff', '#222']} position={[0, -0.01, 0]} />
           <ContactShadows position={[0, -0.05, 0]} opacity={0.5} scale={25} blur={2} />
         </Canvas>
       </div>
 
       <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)}>
-        {/* Wir übergeben initialPlayer. Der Key zwingt React, die Komponente bei jedem neuen Edit neu zu rendern (frische States!) */}
         <CharacterCreator 
           key={editingPlayer ? editingPlayer.id : 'new'} 
           initialPlayer={editingPlayer} 
