@@ -66,3 +66,57 @@
   background: rgba(0,0,0,0.5);
   border-radius: 8px;
 }
+
+.debugContainer {
+  margin-top: 1rem;
+  background: rgba(0,0,0,0.6);
+  padding: 1rem;
+  border-radius: 8px;
+  border: 1px dashed var(--color-neon-blue);
+  overflow-x: auto;
+}
+
+.debugTable {
+  width: 100%;
+  border-collapse: collapse;
+  color: white;
+  text-align: left;
+}
+
+.debugTable th, .debugTable td {
+  padding: 0.5rem;
+  border-bottom: 1px solid #333;
+}
+
+.debugTable th {
+  color: var(--color-neon-blue);
+}
+
+.scoreInput {
+  background: #222;
+  border: 1px solid #555;
+  color: #fff;
+  padding: 4px;
+  width: 100px;
+  border-radius: 4px;
+}
+
+.podiumCanvas {
+  height: 400px;
+  background: #050508;
+  border-radius: 12px;
+  border: 1px solid var(--color-neon-yellow);
+  box-shadow: 0 0 20px rgba(252, 238, 10, 0.2);
+  margin-bottom: 2rem;
+}
+
+.summaryRow {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.5rem;
+  border-bottom: 1px solid #333;
+}
+.summaryRow span:last-child {
+  font-family: monospace;
+  color: var(--color-neon-yellow);
+}
