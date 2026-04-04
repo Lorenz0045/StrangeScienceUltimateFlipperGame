@@ -12,6 +12,8 @@ function InteractiveAvatar({ player, allPlayersRef, onEdit }) {
   const group = useRef();
   const [isDragged, setIsDragged] = useState(false);
 
+  const floorPlane = useMemo(() => new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), []);
+
   const state = useRef({
     pos: new THREE.Vector3((Math.random() - 0.5) * 18, 0, (Math.random() - 0.5) * 18), 
     target: new THREE.Vector3(),
@@ -30,8 +32,20 @@ function InteractiveAvatar({ player, allPlayersRef, onEdit }) {
     if (!group.current) return;
 
     if (isDragged) {
+      rootState.raycaster.setFromCamera(rootState.pointer, rootState.camera);
+      const intersectPoint = new THREE.Vector3();
+      const intersects = rootState.raycaster.ray.intersectPlane(floorPlane, intersectPoint);
+
+      if (intersects) {
+        const targetX = THREE.MathUtils.clamp(intersectPoint.x, -11, 11);
+        const targetZ = THREE.MathUtils.clamp(intersectPoint.z, -11, 11);
+        
+        group.current.position.x = THREE.MathUtils.lerp(group.current.position.x, targetX, 0.2);
+        group.current.position.z = THREE.MathUtils.lerp(group.current.position.z, targetZ, 0.2);
+      }
+
       const t = rootState.clock.getElapsedTime();
-      group.current.position.y = THREE.MathUtils.lerp(group.current.position.y, 2, 0.2);
+      group.current.position.y = THREE.MathUtils.lerp(group.current.position.y, 2.5, 0.2);
       group.current.rotation.z = Math.sin(t * 20) * 0.1; 
       group.current.rotation.x = Math.sin(t * 15) * 0.1;
       
@@ -50,7 +64,6 @@ function InteractiveAvatar({ player, allPlayersRef, onEdit }) {
           if (dist < 1.2) { 
             const pushDir = group.current.position.clone().sub(otherGroup.position).normalize();
             s.pos.add(pushDir.multiplyScalar(0.05)); 
-            
             s.pos.x = THREE.MathUtils.clamp(s.pos.x, -10, 10);
             s.pos.z = THREE.MathUtils.clamp(s.pos.z, -10, 10);
             pickNewTarget(); 
@@ -58,7 +71,6 @@ function InteractiveAvatar({ player, allPlayersRef, onEdit }) {
         }
       });
 
-      // Gehen
       if (s.waitTimer > 0) {
         s.waitTimer -= delta;
       } else {
@@ -81,21 +93,14 @@ function InteractiveAvatar({ player, allPlayersRef, onEdit }) {
   const handlePointerDown = (e) => {
     e.stopPropagation();
     setIsDragged(true);
-    e.target.setPointerCapture(e.pointerId);
+    e.target.setPointerCapture(e.pointerId); 
   };
 
   const handlePointerUp = (e) => {
     e.stopPropagation();
     setIsDragged(false);
     e.target.releasePointerCapture(e.pointerId);
-  };
-
-  const handlePointerMove = (e) => {
-    if (isDragged) {
-      e.stopPropagation();
-      group.current.position.x = THREE.MathUtils.clamp(e.point.x, -10, 10);
-      group.current.position.z = THREE.MathUtils.clamp(e.point.z, -10, 10);
-    }
+    pickNewTarget(); 
   };
 
   return (
@@ -111,7 +116,6 @@ function InteractiveAvatar({ player, allPlayersRef, onEdit }) {
       }}
       onPointerDown={handlePointerDown}
       onPointerUp={handlePointerUp}
-      onPointerMove={handlePointerMove}
       onClick={(e) => {
         if (!isDragged) {
           e.stopPropagation();
@@ -127,18 +131,10 @@ function InteractiveAvatar({ player, allPlayersRef, onEdit }) {
   );
 }
 
-function DragPlane() {
-  return (
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} visible={false}>
-      <planeGeometry args={[100, 100]} />
-      <meshBasicMaterial />
-    </mesh>
-  );
-}
-
 export default function CharactersPage() {
   const [players, setPlayers] = useState([]);
   
+  // Sidebar States
   const [sidebarMode, setSidebarMode] = useState('HIDDEN'); // 'HIDDEN', 'LIST', 'EDIT', 'CREATE'
   const [editingPlayer, setEditingPlayer] = useState(null); 
   const [searchQuery, setSearchQuery] = useState('');
@@ -168,6 +164,11 @@ export default function CharactersPage() {
     setEditingPlayer(null);
   };
 
+  const toggleSidebarList = () => {
+    if (sidebarMode === 'HIDDEN') setSidebarMode('LIST');
+    else closeSidebar();
+  };
+
   const filteredPlayers = players.filter(p => 
     p.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
@@ -175,96 +176,91 @@ export default function CharactersPage() {
   return (
     <div className={styles.pageWrapper}>
       
-      <div className={styles.plazaMain}>
-        <div className={styles.headerRow}>
+      <div className={styles.headerRow}>
+        <div className={styles.headerLeft}>
+          <button className={styles.iconBtn} onClick={toggleSidebarList} title="Charaktere anzeigen">
+            ☰
+          </button>
           <div>
             <h2 className={styles.title}>Hall of Fame (Plaza)</h2>
-            <p className={styles.hint}>Klicke einen Charakter in der 3D Welt an, um ihn zu bearbeiten!</p>
+            <p className={styles.hint}>Klicke einen Charakter an oder ziehe ihn herum!</p>
           </div>
-          
-          <button 
-            className={appStyles.button} 
-            style={{ width: 'auto' }} 
-            onClick={() => setSidebarMode('LIST')}
-          >
-            Alle Charaktere (Suche)
-          </button>
         </div>
-
-        <div className={styles.canvasContainer}>
-          <Canvas shadows camera={{ position: [0, 14, 20], fov: 40 }}>
-            <ambientLight intensity={0.5} />
-            <directionalLight position={[5, 10, 5]} intensity={1.5} castShadow />
-            
-            <DragPlane /> 
-
-            {players.map(p => (
-              <InteractiveAvatar 
-                key={p.id} 
-                player={p} 
-                allPlayersRef={allPlayersRef} 
-                onEdit={openEditMode} 
-              />
-            ))}
-            
-            <gridHelper args={[24, 24, '#00d2ff', '#222']} position={[0, -0.01, 0]} />
-            <ContactShadows position={[0, -0.05, 0]} opacity={0.5} scale={40} blur={2} />
-          </Canvas>
-        </div>
+        
+        <button className={appStyles.button} style={{ width: 'auto' }} onClick={openCreateMode}>
+          + Neuer Charakter
+        </button>
       </div>
 
-      <div className={`${styles.sidebar} ${sidebarMode === 'HIDDEN' ? styles.sidebarHidden : ''}`}>
-        
-        {sidebarMode === 'LIST' && (
-          <>
-            <div className={styles.sidebarHeader}>
-              <h3 className={styles.sidebarTitle}>Charakter-Liste</h3>
-              <button className={styles.closeSidebarBtn} onClick={closeSidebar}>&times;</button>
-            </div>
-            
-            <input 
-              type="text" 
-              className={styles.searchBar} 
-              placeholder="🔍 Spieler suchen..." 
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
+      <div className={styles.canvasContainer}>
+        <div className={`${styles.sidebar} ${sidebarMode !== 'HIDDEN' ? styles.sidebarOpen : ''}`}>
+          
+          {/* State 1: Liste & Suche */}
+          {sidebarMode === 'LIST' && (
+            <>
+              <div className={styles.sidebarHeader}>
+                <h3 className={styles.sidebarTitle}>Charakter-Liste</h3>
+                <button className={styles.closeSidebarBtn} onClick={closeSidebar}>&times;</button>
+              </div>
+              
+              <input 
+                type="text" 
+                className={styles.searchBar} 
+                placeholder="🔍 Spieler suchen..." 
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
 
-            <button className={appStyles.button} onClick={openCreateMode}>
-              + Neu Anlegen
-            </button>
-
-            <div className={styles.charList}>
-              {filteredPlayers.length === 0 && <p style={{color: '#888', textAlign: 'center'}}>Keine Charaktere gefunden.</p>}
-              {filteredPlayers.map(p => (
-                <div key={p.id} className={styles.charListItem} onClick={() => openEditMode(p)}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <span className={appStyles.colorIndicator} style={{backgroundColor: p.avatarColor}}></span>
-                    <strong style={{color: '#fff'}}>{p.name}</strong>
+              <div className={styles.charList}>
+                {filteredPlayers.length === 0 && <p style={{color: '#888', textAlign: 'center', marginTop: '1rem'}}>Keine Charaktere gefunden.</p>}
+                {filteredPlayers.map(p => (
+                  <div key={p.id} className={styles.charListItem} onClick={() => openEditMode(p)}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <span className={appStyles.colorIndicator} style={{backgroundColor: p.avatarColor}}></span>
+                      <strong style={{color: '#fff'}}>{p.name}</strong>
+                    </div>
+                    <span style={{color: '#555'}}>✎</span>
                   </div>
-                  <span style={{color: '#555'}}>✎</span>
-                </div>
-              ))}
-            </div>
-          </>
-        )}
+                ))}
+              </div>
+            </>
+          )}
 
-        {(sidebarMode === 'EDIT' || sidebarMode === 'CREATE') && (
-          <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-            <button className={styles.backBtn} onClick={() => setSidebarMode('LIST')}>
-              ← Zurück zur Liste
-            </button>
-            
-            <CharacterCreator 
-              key={editingPlayer ? editingPlayer.id : 'new'} 
-              initialPlayer={editingPlayer} 
-              onSuccess={() => {
-                setSidebarMode('LIST'); 
-                loadPlayers(); 
-              }} 
+          {/* State 2: Editor (Create / Edit) */}
+          {(sidebarMode === 'EDIT' || sidebarMode === 'CREATE') && (
+            <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+              <button className={styles.backBtn} onClick={() => setSidebarMode('LIST')}>
+                ← Zurück zur Liste
+              </button>
+              
+              <CharacterCreator 
+                key={editingPlayer ? editingPlayer.id : 'new'} 
+                initialPlayer={editingPlayer} 
+                onSuccess={() => {
+                  setSidebarMode('HIDDEN'); 
+                  loadPlayers(); 
+                }} 
+              />
+            </div>
+          )}
+        </div>
+
+        <Canvas shadows camera={{ position: [0, 14, 20], fov: 40 }}>
+          <ambientLight intensity={0.5} />
+          <directionalLight position={[5, 10, 5]} intensity={1.5} castShadow />
+          
+          {players.map(p => (
+            <InteractiveAvatar 
+              key={p.id} 
+              player={p} 
+              allPlayersRef={allPlayersRef} 
+              onEdit={openEditMode} 
             />
-          </div>
-        )}
+          ))}
+          
+          <gridHelper args={[24, 24, '#00d2ff', '#222']} position={[0, -0.01, 0]} />
+          <ContactShadows position={[0, -0.05, 0]} opacity={0.5} scale={40} blur={2} />
+        </Canvas>
       </div>
 
     </div>
