@@ -1,3 +1,4 @@
+// src/components/BlobCursor.jsx
 'use client';
 import { useRef, useEffect, useCallback } from 'react';
 import gsap from 'gsap';
@@ -8,8 +9,8 @@ export default function BlobCursor({
   blobType = 'circle',
   fillColor = '#00d2ff', 
   trailCount = 3,
-  sizes = [40, 80, 50], 
-  innerSizes = [10, 20, 15],
+  sizes = [15, 30, 20], 
+  innerSizes = [4, 8, 6], 
   innerColor = 'rgba(255,255,255,0.8)',
   opacities = [0.8, 0.5, 0.3],
   shadowColor = 'rgba(0, 210, 255, 0.5)', 
@@ -17,14 +18,14 @@ export default function BlobCursor({
   shadowOffsetX = 0,
   shadowOffsetY = 0,
   filterId = 'blob',
-  filterStdDeviation = 20,
+  filterStdDeviation = 15, 
   filterColorMatrixValues = '1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 35 -10',
   useFilter = true,
-  fastDuration = 0.1,
-  slowDuration = 0.5,
+  fastDuration = 0.05, 
+  slowDuration = 0.15, 
   fastEase = 'power3.out',
   slowEase = 'power1.out',
-  zIndex = 100
+  zIndex = 99999 
 }) {
   const containerRef = useRef(null);
   const blobsRef = useRef([]);
@@ -68,7 +69,6 @@ export default function BlobCursor({
       onMouseMove={handleMove}
       onTouchMove={handleMove}
     >
-      
       {children} 
 
       {useFilter && (

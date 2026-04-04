@@ -16,7 +16,7 @@
   height: 100vh;
   background: transparent;
   user-select: none;
-  z-index: 9999;
+  z-index: 99999; 
 }
 
 .blob {
